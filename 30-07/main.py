@@ -6,7 +6,7 @@ import router
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Student Management API with MySQL")
+app = FastAPI()
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
