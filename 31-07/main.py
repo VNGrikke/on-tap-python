@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from database import engine, Base
@@ -28,7 +28,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content=ResponseAPI(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             message="Dữ liệu đầu vào không hợp lệ",
-            error=str(exc.errors()), # Liệt kê chi tiết trường nào bị sai
+            error=str(exc.errors()), 
             path=request.url.path
         ).model_dump(mode="json")
     )
