@@ -1,60 +1,29 @@
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import SQLAlchemyError
-from models import Student
-from schemas import StudentUpdate
+import models
 
-def update_student(db: Session, student_id: int, student_data: StudentUpdate):
-    try:
-        # Kiểm tra tồn tại
-        db_student = db.query(Student).filter(Student.id == student_id).first()
-        if not db_student:
-            return None, "Không tìm thấy sinh viên"
+def search_students(
+    db: Session, 
+    keyword: str = None, 
+    min_age: int = None, 
+    max_age: int = None, 
+    is_active: bool = None, 
+    page: int = 1, 
+    page_size: int = 10
+):
+    query = db.query(models.Student)
 
-        update_dict = student_data.model_dump(exclude_unset=True)
+    if keyword:
+        query = query.filter(models.Student.name.ilike(f"%{keyword}%"))
+    if min_age is not None:
+        query = query.filter(models.Student.age >= min_age)
+    if max_age is not None:
+        query = query.filter(models.Student.age <= max_age)
+    if is_active is not None:
+        query = query.filter(models.Student.is_active == is_active)
 
-        # Chặn trùng mã sinh viên
-        if "student_code" in update_dict:
-            existing_code = db.query(Student).filter(
-                Student.student_code == update_dict["student_code"], 
-                Student.id != student_id
-            ).first()
-            if existing_code:
-                return None, "Mã sinh viên đã tồn tại"
+    total = query.count()
 
-        # Chặn trùng email
-        if "email" in update_dict:
-            existing_email = db.query(Student).filter(
-                Student.email == update_dict["email"], 
-                Student.id != student_id
-            ).first()
-            if existing_email:
-                return None, "Email đã tồn tại"
+    offset = (page - 1) * page_size
+    items = query.offset(offset).limit(page_size).all()
 
-        # Cập nhật thông tin
-        for key, value in update_dict.items():
-            setattr(db_student, key, value)
-            
-        db.commit()
-        db.refresh(db_student)
-        return db_student, None
-        
-    except SQLAlchemyError as e:
-        db.rollback()
-        raise Exception(f"Lỗi cơ sở dữ liệu: {str(e)}")
-
-
-def delete_student(db: Session, student_id: int):
-    try:
-        # Kiểm tra tồn tại
-        db_student = db.query(Student).filter(Student.id == student_id).first()
-        if not db_student:
-            return False
-
-        # Thực hiện xóa
-        db.delete(db_student)
-        db.commit()
-        return True
-        
-    except SQLAlchemyError as e:
-        db.rollback()
-        raise Exception(f"Lỗi cơ sở dữ liệu: {str(e)}")
+    return total, items
